@@ -1,4 +1,5 @@
 // src/data/buffsAndLoadoutsDb.js — Nanoka v3.8.10 Verified Structured Buffs & Loadouts Dictionary
+import { getMatrixBuffsByVersion, getMatrixBuffMetaById } from './matrixBuffs.js';
 import {
   WEAPONS_DB,
   ECHO_SETS_DB,
@@ -7,26 +8,15 @@ import {
   ROLE_RC_DB,
   ROLE_INHERENT_DB,
   DUAL_MODE_ROLES,
-  PRESET_KEYBIND_ROTATIONS,
   getCharOffsetCapabilities,
+  buildSlotCombatSignature,
   computeCharEffectiveStats,
   getDefaultSlotConfig,
   getMatrixBuffNodeMultiplier,
-  getMatrixBuffsByVersion,
   calcRealSkillDamage,
   parseKeybindShorthandText,
   compileKeybindSectionToGrid
 } from './combatDb.js';
-
-import {
-  ROLE_SKILL_TYPE_FIXES_DB,
-  ROLE_DERIVED_SKILLS_DB,
-  applySkillTypeFixesToDb,
-  checkTriggeredDerivedSkills
-} from './derivedSkillsDb.js';
-
-// 立即套用 Nanoka 3.8 角色招式傷害類型修正表 (修正 62 位角色之普攻/重擊/共技/共解/聲骸歸類)
-applySkillTypeFixesToDb(ROLE_SKILLS_DB);
 
 /**
  * 1. Nanoka 5★/4★ 武器精確結構化詞條表 (R1 ~ R5 陣列索引 0 ~ 4)
@@ -195,6 +185,20 @@ export const WEAPON_EXACT_OVERRIDES_DB = {
     defPct: [16, 20, 24, 28, 32],
     critDmg: [20, 25, 30, 35, 40],
     teamCritDmg: [20, 25, 30, 35, 40]
+  },
+  // 魘欲 (安娜專武): 攻擊+12~24%, 普攻+12~24%, 偏移後熱熔+24~48%, 全隊造傷+24~48%
+  21050126: {
+    atkPct: [12, 15, 18, 21, 24],
+    basicDmgPct: [12, 15, 18, 21, 24],
+    elemDmgPct: [24, 30, 36, 42, 48],
+    allDmgPct: [24, 30, 36, 42, 48],
+    teamElemDmgPct: [24, 30, 36, 42, 48]
+  },
+  // 喵嗚 (露希爾專武): 生命+12~24%, 全隊攻擊+20~40%
+  21030086: {
+    hpPct: [12, 15, 18, 21, 24],
+    atkPct: [20, 25, 30, 35, 40],
+    teamAtkPct: [20, 25, 30, 35, 40]
   }
 };
 
@@ -234,7 +238,9 @@ export const ECHO_SET_EXACT_OVERRIDES_DB = {
     }
   },
   37: { pc2: { elemDmgPct: 10 }, pc5: { elemDmgPct: 10, outroTeamElemDmgPct: 25, outroTeamElemAttr: '導電' } }, // 鏡影流電之瞬
-  38: { pc2: { healPct: 10 }, pc5: { atkPct: 25, teamAtkPct: 25 } }  // 茜染懷想之花
+  38: { pc2: { healPct: 10 }, pc5: { atkPct: 25, teamAtkPct: 25 } }, // 茜染懷想之花
+  39: { pc2: { elemDmgPct: 10 }, pc5: { outroTeamAtkPct: 40 } }, // 血棘權欲之路 (需恆諧·偏移)
+  40: { pc2: { healPct: 10 }, pc5: { elemDmgPctPerEr: 0.1, maxElemDmgPct: 25, teamElemDmgPctPerEr: 0.1, maxTeamElemDmgPct: 25 } } // 心懷明日之誓
 };
 
 /**
@@ -242,6 +248,9 @@ export const ECHO_SET_EXACT_OVERRIDES_DB = {
  * 嚴格分離「首位裝配自身常駐 (self)」與「施放延奏後下一位登場角色增益 (outroNext)」及「特定角色限定效果」
  */
 export const MAIN_ECHO_EXACT_OVERRIDES_DB = {
+  280048: { self: { er: 10 } }, // 共鳴迴響·沙多里斯
+  280047: { self: {}, outroNext: { teamAtkPct: 10 } }, // 波萊莫斯 (延奏給下位攻擊+10%)
+  280046: { self: { elemDmgPct: 12, elemAttr: '衍射' } }, // 刻托
   280045: { self: { elemDmgPct: 20, elemAttr: '導電' } }, // 共鳴迴響·天演溯心
   280044: { self: { elemDmgPct: 20, elemAttr: '氣動' } }, // 天傀劫煞
   280043: { self: { elemDmgPct: 12, heavyDmgPct: 12, elemAttr: '湮滅' } }, // 千傀重樓
@@ -277,6 +286,8 @@ export const MAIN_ECHO_EXACT_OVERRIDES_DB = {
   280010: { self: {}, outroNext: { teamElemDmgPct: 12 } }, // 無常凶鷺 (延奏給下位傷害+12%)
   280009: { self: { atkPct: 12 } }, // 聚械機偶
   722:    { self: { allDmgPct: 10 }, outroNext: { teamElemDmgPct: 10 } }, // 鳴鐘之龜
+  200164: { self: { elemDmgPct: 12, basicDmgPct: 12, elemAttr: '氣動' } }, // 沉艦聖女·破損
+  200163: { self: { elemDmgPct: 12, basicDmgPct: 12, elemAttr: '氣動' } }, // 沉艦聖女
   200154: { self: {}, outroNext: { teamElemDmgPct: 12, elemAttr: '導電' } }, // 絕息魄
   200153: { self: { er: 10 } }, // 解形煞
   200134: { self: {}, outroNext: { teamAtkPct: 12 } }, // 迷朧幻蛾
@@ -296,17 +307,23 @@ export {
   ROLE_RC_DB,
   ROLE_INHERENT_DB,
   DUAL_MODE_ROLES,
-  PRESET_KEYBIND_ROTATIONS,
   getCharOffsetCapabilities,
+  buildSlotCombatSignature,
   computeCharEffectiveStats,
   getDefaultSlotConfig,
   getMatrixBuffNodeMultiplier,
   getMatrixBuffsByVersion,
+  getMatrixBuffMetaById,
   calcRealSkillDamage,
   parseKeybindShorthandText,
-  compileKeybindSectionToGrid,
-  ROLE_SKILL_TYPE_FIXES_DB,
-  ROLE_DERIVED_SKILLS_DB,
-  applySkillTypeFixesToDb,
-  checkTriggeredDerivedSkills
+  compileKeybindSectionToGrid
 };
+
+export {
+  CLIENT_MATRIX_40_BUFFS,
+  CLIENT_MATRIX_38_BUFFS,
+  CLIENT_ECHO_SET_EXACT_OVERRIDES,
+  CLIENT_MAIN_ECHO_EXACT_OVERRIDES,
+  CLIENT_WEAPON_EXACT_OVERRIDES,
+  CLIENT_ROLE_BUFF_OVERRIDES
+} from './clientBuffMechanicsDb.js';

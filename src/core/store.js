@@ -1,8 +1,6 @@
 // src/core/store.js
 import { reactive, shallowRef, markRaw, watch } from 'vue';
 import { charData, characterOrder } from '../data/characters.js';
-import { defaultDpsData } from '../data/rotations.js';
-import { getDefaultSlotConfig, computeCharEffectiveStats, normalizeEchoSets, normalizeEchoCosts } from '../data/combatDb.js';
 
 export const globalStore = reactive({
     ownedCharacters: new Set(),
@@ -12,15 +10,138 @@ export const globalStore = reactive({
     activeDiffs: new Set(['🟩', '🔵', '⭐', '⚠️', '🧩']),
     charCritRates: {},
     charLoadouts: {},
-    disabledRots: new Set()
+    disabledRots: new Set(),
+    rotReqFilterMode: 'strict',
+    toasts: []
 });
 
+const VALID_ROT_REQ_FILTER_MODES = new Set(['strict', 'all', 'off']);
+
+export function setRotReqFilterMode(mode) {
+    const next = VALID_ROT_REQ_FILTER_MODES.has(mode) ? mode : 'strict';
+    globalStore.rotReqFilterMode = next;
+    try {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('ww_rot_req_filter_mode', JSON.stringify(next));
+        }
+    } catch (e) {}
+    return next;
+}
+
+let _toastSeq = 0;
+export function dismissToast(id) {
+    const idx = globalStore.toasts.findIndex(x => x.id === id);
+    if (idx !== -1) globalStore.toasts.splice(idx, 1);
+}
+
+export function pushToast(message, type = 'info', durationMs = 2600) {
+    if (!message) return;
+    const id = ++_toastSeq;
+    globalStore.toasts.push({ id, message: String(message), type });
+    if (globalStore.toasts.length > 4) {
+        globalStore.toasts.splice(0, globalStore.toasts.length - 4);
+    }
+    if (typeof setTimeout === 'function' && durationMs > 0) {
+        setTimeout(() => dismissToast(id), durationMs);
+    }
+}
+
 export const dpsDataMap = shallowRef({});
-globalStore.dpsDataMap = dpsDataMap.value;
+globalStore.dpsDataMap = markRaw(dpsDataMap.value);
+
+let cachedDefaultDpsData = null;
+let dpsLoadPromise = null;
+
+function buildDpsMapFromStorage(defaultList = cachedDefaultDpsData || []) {
+    const tempMap = {};
+    try {
+        defaultList.forEach(d => {
+            if (d && d.id) {
+                tempMap[d.id] = markRaw(d);
+            }
+        });
+    } catch (err) {
+        console.error("官方排軸載入失敗", err);
+    }
+
+    try {
+        const savedCustomRots = typeof localStorage !== 'undefined' ? localStorage.getItem('ww_custom_rotations_v2') : null;
+        const customRots = savedCustomRots ? JSON.parse(savedCustomRots) : [];
+        customRots.forEach(d => {
+            const internalId = 'custom_rot_' + d.id;
+            tempMap[internalId] = markRaw({
+                id: internalId,
+                c1: d.c1,
+                c2: d.c2,
+                c3: d.c3,
+                dps: d.dps,
+                rot: d.rot || "自訂排軸",
+                diff: d.diff || "🧩",
+                duration: d.duration || 25,
+                totalDmg: d.totalDmg || (d.dps * 25),
+                isUserCustom: true,
+                baseCritRates: d.baseCritRates || d.critRates || {},
+                buffCritRates: d.buffCritRates || d.extraCritRates || {},
+                buffTriggerOverrides: d.buffTriggerOverrides || null,
+                gridData: d.gridData || [],
+                firstDuration: d.firstDuration || null,
+                firstDps: d.firstDps || null,
+                firstTotalDmg: d.firstTotalDmg || null,
+                firstGridData: d.firstGridData || [],
+                keybindData: d.keybindData || null,
+                presetKeybindId: d.presetKeybindId || null,
+                videoUrl: typeof d.videoUrl === 'string' ? d.videoUrl : '',
+                videoTitle: typeof d.videoTitle === 'string' ? d.videoTitle : '',
+                simUrl: typeof d.simUrl === 'string' ? d.simUrl : '',
+                guideImages: Array.isArray(d.guideImages) ? d.guideImages.filter(Boolean) : [],
+                guideNote: typeof d.guideNote === 'string' ? d.guideNote : '',
+                hasSwitchRot: !!d.hasSwitchRot,
+                switchDps: d.switchDps || null,
+                switchDuration: d.switchDuration || 20,
+                switchTotalDmg: d.switchTotalDmg || 0,
+                switchGridData: d.switchGridData || [],
+                requirements: Array.isArray(d.requirements) ? d.requirements : [],
+                baselineLoadouts: (d.baselineLoadouts && typeof d.baselineLoadouts === 'object') ? d.baselineLoadouts : null
+            });
+        });
+    } catch (e) {
+        console.warn("自訂排軸載入失敗", e);
+    }
+
+    const rawMap = markRaw(tempMap);
+    dpsDataMap.value = rawMap;
+    globalStore.dpsDataMap = rawMap;
+    return rawMap;
+}
+
+export async function ensureDpsDataLoaded() {
+    if (cachedDefaultDpsData !== null) {
+        return dpsDataMap.value;
+    }
+    if (!dpsLoadPromise) {
+        dpsLoadPromise = import('../data/rotations.js')
+            .then((mod) => {
+                cachedDefaultDpsData = Array.isArray(mod.defaultDpsData) ? mod.defaultDpsData : [];
+                return buildDpsMapFromStorage(cachedDefaultDpsData);
+            })
+            .catch((err) => {
+                console.error("官方排軸動態載入失敗", err);
+                dpsLoadPromise = null;
+                return buildDpsMapFromStorage([]);
+            });
+    }
+    return dpsLoadPromise;
+}
+
+export function reloadCustomRotations() {
+    if (cachedDefaultDpsData === null) {
+        return ensureDpsDataLoaded();
+    }
+    return buildDpsMapFromStorage(cachedDefaultDpsData);
+}
 
 export function initStore() {
-    let tempMap = {};
-    
+    if (typeof localStorage === 'undefined') return;
     // 載入自訂角色庫
     try {
         const localCustomChars = JSON.parse(localStorage.getItem('ww_custom_characters') || '[]');
@@ -41,16 +162,6 @@ export function initStore() {
     }
 
     try {
-        defaultDpsData.forEach(d => {
-            if (d && d.id) {
-                tempMap[d.id] = markRaw(d);
-            }
-        });
-    } catch (err) {
-        console.error("官方排軸載入失敗", err);
-    }
-
-    try {
         const savedStats = localStorage.getItem('ww_custom_stats');
         if (savedStats) globalStore.customStatsMap = JSON.parse(savedStats);
 
@@ -60,50 +171,10 @@ export function initStore() {
         const savedLoadouts = localStorage.getItem('ww_char_loadouts');
         if (savedLoadouts) {
             globalStore.charLoadouts = JSON.parse(savedLoadouts);
-            // 同步各角色當前配置槽位的最新暴擊率（包含共鳴鏈與武器加成）
-            for (const [cName, st] of Object.entries(globalStore.charLoadouts || {})) {
-                if (st && Array.isArray(st.slots) && st.slots.length > 0) {
-                    const activeIdx = st.activeSlot === 1 ? 1 : 0;
-                    const slotObj = st.slots[activeIdx] || st.slots[0];
-                    const eff = computeCharEffectiveStats(cName, slotObj);
-                    globalStore.charCritRates[cName] = Math.min(100, eff.critRate);
-                }
-            }
         }
-
-        const savedCustomRots = localStorage.getItem('ww_custom_rotations_v2');
-        let customRots = savedCustomRots ? JSON.parse(savedCustomRots) : [];
-        
-        customRots.forEach(d => {
-            let internalId = 'custom_rot_' + d.id;
-            tempMap[internalId] = markRaw({
-                id: internalId, 
-                c1: d.c1, 
-                c2: d.c2, 
-                c3: d.c3,
-                dps: d.dps, 
-                rot: d.rot || "自訂排軸", 
-                diff: d.diff || "🧩",
-                duration: d.duration || 25, 
-                totalDmg: d.totalDmg || (d.dps * 25),
-                isUserCustom: true,
-                baseCritRates: d.baseCritRates || d.critRates || {},
-                buffCritRates: d.buffCritRates || d.extraCritRates || {},
-                gridData: d.gridData || [],
-                // 🌟 轉場專用排軸資料
-                hasSwitchRot: !!d.hasSwitchRot,
-                switchDps: d.switchDps || null,
-                switchDuration: d.switchDuration || 20,
-                switchTotalDmg: d.switchTotalDmg || 0,
-                switchGridData: d.switchGridData || []
-            });
-        });
     } catch (e) {
         console.warn("自訂資料庫初始化失敗", e);
     }
-
-    dpsDataMap.value = tempMap;
-    globalStore.dpsDataMap = tempMap;
 
     const savedChars = localStorage.getItem('ww_owned_chars') || localStorage.getItem('ww_roster');
     if (savedChars && savedChars !== '{}') {
@@ -127,127 +198,69 @@ export function initStore() {
     } catch (e) {
         console.warn("禁用排軸清單讀取失敗", e);
     }
+
+    try {
+        let savedReqMode = localStorage.getItem('ww_rot_req_filter_mode');
+        if (savedReqMode) {
+            try { savedReqMode = JSON.parse(savedReqMode); } catch (e) {}
+            if (VALID_ROT_REQ_FILTER_MODES.has(savedReqMode)) {
+                globalStore.rotReqFilterMode = savedReqMode;
+            }
+        }
+    } catch (e) {}
 }
 
 initStore();
 
 let saveCharsTimeout = null;
+let pendingOwnedCharsJson = null;
+
+export function flushPendingStoreSaves() {
+    try {
+        if (typeof localStorage === 'undefined') return;
+        if (saveCharsTimeout) {
+            clearTimeout(saveCharsTimeout);
+            saveCharsTimeout = null;
+        }
+        if (pendingOwnedCharsJson !== null) {
+            localStorage.setItem('ww_owned_chars', pendingOwnedCharsJson);
+            pendingOwnedCharsJson = null;
+        }
+    } catch (e) {}
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('beforeunload', flushPendingStoreSaves);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushPendingStoreSaves();
+    });
+}
+
 watch(() => Array.from(globalStore.ownedCharacters), (newVal) => {
+    pendingOwnedCharsJson = JSON.stringify(newVal);
     if (saveCharsTimeout) clearTimeout(saveCharsTimeout);
     saveCharsTimeout = setTimeout(() => {
-        try {
-            localStorage.setItem('ww_owned_chars', JSON.stringify(newVal));
-        } catch (e) {}
+        saveCharsTimeout = null;
+        if (pendingOwnedCharsJson !== null) {
+            try {
+                localStorage.setItem('ww_owned_chars', pendingOwnedCharsJson);
+            } catch (e) {}
+            pendingOwnedCharsJson = null;
+        }
     }, 300);
-}, { deep: true });
+});
 
 // ============================
-// 角色雙專屬槽位配置管理 (Slot 1 & Slot 2)
+// 角色共鳴鏈輕量查詢 (供首屏名冊直接讀取，避免拉入 combatDb)
 // ============================
-function persistCharLoadouts() {
-    try {
-        if (typeof localStorage !== 'undefined') {
-            localStorage.setItem('ww_char_loadouts', JSON.stringify(globalStore.charLoadouts));
-        }
-    } catch (e) {}
-}
-
-function normalizeSlotData(charName, slotIdx, slotData) {
-    const base = getDefaultSlotConfig(charName, slotIdx);
-    const merged = { ...base, ...(slotData || {}) };
-    if (slotData && slotData.echoSetId !== undefined && !Array.isArray(slotData.echoSets)) {
-        merged.echoSets = normalizeEchoSets({ echoSetId: slotData.echoSetId });
-    } else {
-        merged.echoSets = normalizeEchoSets(merged);
+export function getCardResonanceChain(charName) {
+    if (!charName) return 0;
+    const st = globalStore.charLoadouts[charName];
+    if (st && Array.isArray(st.slots) && st.slots.length > 0) {
+        const idx = st.activeSlot === 1 ? 1 : 0;
+        return Number(st.slots[idx]?.rc || 0);
     }
-    merged.echoCosts = normalizeEchoCosts(merged);
-    const firstActiveSet = merged.echoSets.find(s => Number(s.setId) > 0 && Number(s.pieces) > 0) || merged.echoSets[0];
-    merged.echoSetId = Number(firstActiveSet?.setId || merged.echoSetId || 0);
-    merged.rc = Math.max(0, Math.min(6, Math.round(Number(merged.rc) || 0)));
-    return merged;
-}
-
-export function getCharLoadoutState(charName) {
-    if (!charName) return { activeSlot: 0, slots: [getDefaultSlotConfig('', 0), getDefaultSlotConfig('', 1)] };
-    const key = charName;
-    if (!globalStore.charLoadouts[key] || !Array.isArray(globalStore.charLoadouts[key].slots)) {
-        const s0 = getDefaultSlotConfig(key, 0);
-        const s1 = getDefaultSlotConfig(key, 1);
-        // 若使用者先前已有設定暴擊率，保留進槽位 1
-        if (globalStore.charCritRates[key] !== undefined && !isNaN(parseFloat(globalStore.charCritRates[key]))) {
-            const targetCr = parseFloat(globalStore.charCritRates[key]);
-            const cur = computeCharEffectiveStats(key, s0, { triggerPassives: s0.triggerPassives !== false });
-            s0.echoCritRate = Math.max(0, Number((s0.echoCritRate + (targetCr - cur.critRate)).toFixed(1)));
-        }
-        globalStore.charLoadouts[key] = { activeSlot: 0, slots: [s0, s1] };
-    }
-    while (globalStore.charLoadouts[key].slots.length < 2) {
-        globalStore.charLoadouts[key].slots.push(getDefaultSlotConfig(key, globalStore.charLoadouts[key].slots.length));
-    }
-    // 確保舊存檔升級為 3 聲骸套裝 + 5 聲骸 Cost 結構
-    for (let i = 0; i < 2; i++) {
-        const s = globalStore.charLoadouts[key].slots[i];
-        if (!Array.isArray(s?.echoSets) || s.echoSets.length !== 3 || !Array.isArray(s?.echoCosts) || s.echoCosts.length !== 5) {
-            globalStore.charLoadouts[key].slots[i] = normalizeSlotData(key, i, s);
-        }
-    }
-    return globalStore.charLoadouts[key];
-}
-
-export function getActiveCharSlot(charName) {
-    const state = getCharLoadoutState(charName);
-    const idx = state.activeSlot === 1 ? 1 : 0;
-    return state.slots[idx] || state.slots[0];
-}
-
-export function getCharStats(charName, slotIdx = null, options = {}) {
-    const state = getCharLoadoutState(charName);
-    const idx = slotIdx === 0 || slotIdx === 1 ? slotIdx : (state.activeSlot === 1 ? 1 : 0);
-    const slot = state.slots[idx] || state.slots[0];
-    return computeCharEffectiveStats(charName, slot, options);
-}
-
-export function switchCharSlot(charName, slotIdx) {
-    const state = getCharLoadoutState(charName);
-    state.activeSlot = slotIdx === 1 ? 1 : 0;
-    const stats = computeCharEffectiveStats(charName, state.slots[state.activeSlot]);
-    globalStore.charCritRates[charName] = Math.min(100, stats.critRate);
-    try {
-        if (typeof localStorage !== 'undefined') {
-            localStorage.setItem('ww_char_crit_rates', JSON.stringify(globalStore.charCritRates));
-        }
-    } catch (e) {}
-    persistCharLoadouts();
-    if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('ww-loadout-updated', { detail: { charName } }));
-    }
-    return state;
-}
-
-export function saveCharSlot(charName, slotIdx, slotData, setActive = true) {
-    const state = getCharLoadoutState(charName);
-    const idx = slotIdx === 1 ? 1 : 0;
-    state.slots[idx] = normalizeSlotData(charName, idx, slotData);
-    if (setActive) state.activeSlot = idx;
-    const activeSlotObj = state.slots[state.activeSlot];
-    const activeStats = computeCharEffectiveStats(charName, activeSlotObj);
-    globalStore.charCritRates[charName] = Math.min(100, activeStats.critRate);
-    try {
-        if (typeof localStorage !== 'undefined') {
-            localStorage.setItem('ww_char_crit_rates', JSON.stringify(globalStore.charCritRates));
-        }
-    } catch (e) {}
-    persistCharLoadouts();
-    if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('ww-loadout-updated', { detail: { charName } }));
-    }
-    return idx === state.activeSlot ? activeStats : computeCharEffectiveStats(charName, state.slots[idx]);
-}
-
-export function setCharResonanceChain(charName, rcVal, slotIdx = null) {
-    const state = getCharLoadoutState(charName);
-    const idx = slotIdx === 0 || slotIdx === 1 ? slotIdx : (state.activeSlot === 1 ? 1 : 0);
-    const clampedRc = Math.max(0, Math.min(6, Math.round(Number(rcVal) || 0)));
-    const updated = { ...(state.slots[idx] || getDefaultSlotConfig(charName, idx)), rc: clampedRc };
-    return saveCharSlot(charName, idx, updated, false);
+    return charName === '清宵' ? 6 : 0;
 }

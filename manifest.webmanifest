@@ -1,0 +1,41 @@
+{
+  "name": "鳴潮矩陣編隊工具",
+  "short_name": "矩陣編隊",
+  "description": "《鳴潮》終焉矩陣編隊推演、排軸建置器與一圖流工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "共鳴者名冊",
+      "short_name": "名冊",
+      "url": "./#roster"
+    },
+    {
+      "name": "排軸與一圖流",
+      "short_name": "排軸",
+      "url": "./#rotations"
+    },
+    {
+      "name": "環境設定",
+      "short_name": "環境",
+      "url": "./#env"
+    },
+    {
+      "name": "矩陣編隊推演",
+      "short_name": "推演",
+      "url": "./#board"
+    }
+  ]
+}

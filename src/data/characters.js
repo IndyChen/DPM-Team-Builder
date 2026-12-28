@@ -1,4 +1,4 @@
-// src/data/characters.js (Enriched from Client DB v3.8.10)
+// src/data/characters.js (Enriched from Client DB v4.0.8)
 export const charData = {
   "漂泊者": {
     "max": 1,
@@ -1282,6 +1282,48 @@ export const charData = {
     "defaultWeaponId": 21030015,
     "defaultEchoSetId": 5,
     "defaultMainEchoId": 0
+  },
+  "安娜": {
+    "max": 1,
+    "rarity": 5,
+    "gen": 4,
+    "type": "一般角色 (可用 1 次)",
+    "roleId": 1213,
+    "element": "熱熔",
+    "weaponType": "音感儀",
+    "baseHp": 12237,
+    "baseAtk": 375,
+    "baseDef": 1197,
+    "baseCrit": 5,
+    "baseCritDmg": 150,
+    "skillTreePassives": {
+      "critRate": 8,
+      "atkPct": 12
+    },
+    "defaultWeaponId": 21050126,
+    "defaultEchoSetId": 39,
+    "defaultMainEchoId": 280047
+  },
+  "露希爾": {
+    "max": 2,
+    "rarity": 5,
+    "gen": 4,
+    "type": "生存位 (可用 2 次)",
+    "roleId": 1513,
+    "element": "衍射",
+    "weaponType": "佩槍",
+    "baseHp": 16712,
+    "baseAtk": 287,
+    "baseDef": 1099,
+    "baseCrit": 5,
+    "baseCritDmg": 150,
+    "skillTreePassives": {
+      "hpPct": 12,
+      "healPct": 12
+    },
+    "defaultWeaponId": 21030086,
+    "defaultEchoSetId": 40,
+    "defaultMainEchoId": 280048
   }
 };
 
@@ -1306,6 +1348,7 @@ export const charAttrMap = {
   "愛彌斯": "熱熔",
   "達妮婭": "熱熔",
   "景燃": "熱熔",
+  "安娜": "熱熔",
   "卡卡羅": "導電",
   "吟霖": "導電",
   "淵武": "導電",
@@ -1316,6 +1359,7 @@ export const charAttrMap = {
   "蕾貝卡": "導電",
   "心": "導電",
   "鎖暝": "導電",
+  "雷主": "導電",
   "風主": "氣動",
   "秧秧": "氣動",
   "忌炎": "氣動",
@@ -1337,6 +1381,7 @@ export const charAttrMap = {
   "陸·赫斯": "衍射",
   "露西": "衍射",
   "莉莉": "衍射",
+  "露希爾": "衍射",
   "暗主": "湮滅",
   "丹瑾": "湮滅",
   "桃祈": "湮滅",
@@ -1406,5 +1451,7 @@ export const characterOrder = [
   "景燃",
   "心",
   "鎖暝",
-  "莉莉"
+  "莉莉",
+  "安娜",
+  "露希爾"
 ];

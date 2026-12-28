@@ -1,0 +1,476 @@
+/* ==========================================================================
+   v4.9.5 雙模式低藍光護眼系統 (🌙 深色護眼 Deep Obsidian / ☀️ 淺色護眼 Warm Oat)
+   掛載於 document.documentElement (<html>)，單鍵切換，全站圖表與彈窗同步生效
+   ========================================================================== */
+
+:root,
+html.theme-eyecare {
+  --bg-main-color: #0b0c10;
+  --bg-panel-color: #13151c;
+  --bg-elevated-color: #191c25;
+  --bg-elevated-hover: #202430;
+  --bg-inset-color: #0e1016;
+  --text-content: #fafafa;
+  --border-glass-color: rgba(255, 255, 255, 0.09);
+  --border-strong-color: rgba(255, 255, 255, 0.16);
+  --bg-glass-color: rgba(255, 255, 255, 0.08);
+  --gold-color: #f5b938;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --panel-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --card-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --canvas-glow: radial-gradient(900px 420px at 50% -60px, rgba(245, 185, 56, 0.065), transparent 68%), radial-gradient(700px 360px at 88% 12%, rgba(45, 212, 191, 0.045), transparent 65%);
+  --selection-bg: rgba(245, 185, 56, 0.28);
+  --selection-fg: #fafafa;
+  --char-card-owned-bg: #1a1d26;
+  --char-card-unowned-bg: #0f1117;
+  color-scheme: dark;
+
+  /* 深邃黑曜石中性階（四層深度對比、消除畫面發灰感） */
+  --color-black: #050505;
+  --color-white: #fafafa;
+  --color-gray-950: #0d0f14;
+  --color-gray-900: #151821;
+  --color-gray-800: #1e222d;
+  --color-gray-700: #2d3342;
+  --color-gray-600: #4f4f4f;
+  --color-gray-500: #8e8e8c;
+  --color-gray-400: #a8a8a6;
+  --color-gray-300: #d4d4d2;
+  --color-gray-200: #e8e8e6;
+
+  /* 蜂蜜金 / 琥珀色階 */
+  --color-amber-950: #1f1608;
+  --color-amber-900: #2e200a;
+  --color-amber-800: #4a3310;
+  --color-amber-700: #755015;
+  --color-amber-600: #a87114;
+  --color-amber-500: #df9a18;
+  --color-amber-400: #f5b938;
+  --color-amber-300: #fcd36a;
+  --color-amber-200: #fde6a0;
+
+  --color-yellow-900: #2c250a;
+  --color-yellow-600: #9e8218;
+  --color-yellow-500: #d4b226;
+  --color-yellow-400: #f0d448;
+  --color-yellow-300: #f7e37c;
+
+  /* 翡翠綠 (Emerald / Green / Teal) */
+  --color-emerald-950: #091d11;
+  --color-emerald-900: #0e2c1b;
+  --color-emerald-800: #144227;
+  --color-emerald-700: #116335;
+  --color-emerald-600: #167a42;
+  --color-emerald-500: #22bc64;
+  --color-emerald-400: #3fd97f;
+  --color-emerald-300: #72e8a1;
+  --color-emerald-200: #a6f4c5;
+  --color-emerald-100: #d4fbe3;
+
+  --color-teal-700: #0c615a;
+  --color-teal-600: #0f766e;
+  --color-teal-500: #14b8a6;
+  --color-green-600: #1d7a36;
+  --color-green-500: #35c258;
+
+  /* 青綠 cyan / 天青 sky / 礦石青藍 blue (飽和清透、無電光刺眼高藍) */
+  --color-cyan-950: #091e1d;
+  --color-cyan-900: #0f2f2e;
+  --color-cyan-800: #164745;
+  --color-cyan-600: #0e7470;
+  --color-cyan-500: #14b8a6;
+  --color-cyan-400: #2dd4bf;
+  --color-cyan-300: #6ee7d8;
+  --color-cyan-200: #a3f2e8;
+  --color-cyan-100: #d2faf5;
+
+  --color-sky-950: #0b1d24;
+  --color-sky-400: #5ec8e5;
+  --color-sky-300: #8edcf0;
+  --color-sky-200: #bcebf7;
+
+  --color-blue-950: #0c1924;
+  --color-blue-900: #13283a;
+  --color-blue-800: #1b3b54;
+  --color-blue-700: #1a4c73;
+  --color-blue-600: #225e8c;
+  --color-blue-500: #4696cf;
+  --color-blue-400: #6bb5e8;
+  --color-blue-300: #99cff2;
+  --color-blue-200: #c4e4f9;
+
+  /* 薰衣草 / 蘭紫 purple / indigo */
+  --color-purple-950: #1d0f26;
+  --color-purple-900: #2c173a;
+  --color-purple-800: #432359;
+  --color-purple-700: #632b7a;
+  --color-purple-600: #7c3899;
+  --color-purple-500: #b862db;
+  --color-purple-400: #d187f0;
+  --color-purple-300: #e3aef7;
+  --color-purple-200: #f0cffb;
+  --color-purple-100: #f8e9fe;
+
+  --color-indigo-950: #151426;
+  --color-indigo-900: #211f3b;
+  --color-indigo-800: #302d57;
+  --color-indigo-500: #7f74d9;
+  --color-indigo-400: #a298ec;
+  --color-indigo-300: #c2bbf5;
+  --color-indigo-200: #dedaf9;
+
+  /* 莓粉 / 珊瑚紅 / 警示紅色階 */
+  --color-fuchsia-950: #240f1e;
+  --color-fuchsia-500: #cc58a8;
+  --color-fuchsia-400: #eb7cc4;
+  --color-fuchsia-300: #f5a6da;
+  --color-fuchsia-200: #facce9;
+  --color-pink-500: #db5680;
+  --color-pink-400: #f47aa0;
+
+  --color-rose-950: #260e12;
+  --color-rose-900: #3d161d;
+  --color-rose-800: #59202a;
+  --color-rose-700: #7d2a37;
+  --color-rose-500: #e04f5c;
+  --color-rose-400: #f56e7a;
+  --color-rose-300: #fa9aa3;
+  --color-rose-200: #fcc2c7;
+  --color-rose-100: #fee2e5;
+
+  --color-red-950: #26100e;
+  --color-red-900: #3d1815;
+  --color-red-600: #b33329;
+  --color-red-500: #e05347;
+  --color-red-400: #f57368;
+  --color-red-300: #faa098;
+}
+
+@layer utilities {
+  .bg-glass { background-color: var(--bg-glass-color); }
+  .hover\:bg-glass:hover { background-color: var(--bg-glass-color); }
+}
+
+/* ==========================================================================
+   模式 1 (預設) 🌙 深色護眼：複寫各組件硬編碼冷黑背景與強光陰影
+   ========================================================================== */
+html.theme-eyecare :is(
+  [class*="bg-[#07090e]"],
+  [class*="bg-[#090a0f]"],
+  [class*="bg-[#090b10]"],
+  [class*="bg-[#0a0a0c]"],
+  [class*="bg-[#0b0d13]"],
+  [class*="bg-[#0b0e15]"],
+  [class*="bg-[#0b0f18]"],
+  [class*="bg-[#0b1322]"],
+  [class*="bg-[#0d0f16]"],
+  [class*="bg-[#0d111a]"],
+  [class*="bg-[#0e121b]"],
+  [class*="bg-[#0e131d]"],
+  [class*="bg-[#0e131f]"]
+) {
+  background-color: #0a0a0a !important;
+}
+
+html.theme-eyecare :is(
+  [class*="bg-[#101014]"],
+  [class*="bg-[#111218]"],
+  [class*="bg-[#121216]"],
+  [class*="bg-[#121319]"],
+  [class*="bg-[#141926]"],
+  [class*="bg-[#16161c]"],
+  [class*="bg-[#16171d]"],
+  [class*="bg-[#161822]"],
+  [class*="bg-[#18181b]"],
+  [class*="bg-[#181920]"],
+  [class*="bg-[#1a1b22]"],
+  [class*="bg-[#1b1b22]"],
+  [class*="bg-[#1e2028]"],
+  [class*="bg-[#1e293b]"]
+) {
+  background-color: #171717 !important;
+}
+
+html.theme-eyecare .bg-panel {
+  box-shadow: var(--panel-shadow);
+}
+
+html.theme-eyecare input,
+html.theme-eyecare select,
+html.theme-eyecare textarea {
+  color: #fafafa;
+}
+
+html.theme-eyecare select {
+  background-color: #161616;
+  color: #fafafa;
+}
+
+html.theme-eyecare option {
+  background-color: #161616;
+  color: #fafafa;
+}
+
+/* 柔化夜間偏亮的鍵位排軸白底 */
+html.theme-eyecare [class*="bg-[#f7f5f0]"],
+html.theme-eyecare [class*="bg-[#f4f1ea]"] {
+  background-color: #ddd6c7 !important;
+}
+html.theme-eyecare [class*="bg-[#e8e4dc]"],
+html.theme-eyecare [class*="bg-[#ded9ce]"] {
+  background-color: #cfc7b5 !important;
+}
+
+html.theme-eyecare [class*="shadow-[0_0_"] {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* 暗色圖表曲線：蜂蜜金 + 清爽翡翠綠 */
+html.theme-eyecare svg path[stroke="#fbbf24"] {
+  stroke: #f5b938 !important;
+}
+html.theme-eyecare svg path[stroke="#10b981"] {
+  stroke: #3fd97f !important;
+}
+
+/* ==========================================================================
+   模式 2：☀️ 淺色護眼 (Warm Low-Blue Oat Parchment, 日間防反光暖燕麥紙)
+   ========================================================================== */
+html.theme-paper {
+  --bg-main-color: #ece6d8;
+  --bg-panel-color: #f7f3e8;
+  --bg-elevated-color: #fbf8f0;
+  --bg-elevated-hover: #ffffff;
+  --bg-inset-color: #e8e1d0;
+  --text-content: #2b261f;
+  --border-glass-color: rgba(74, 62, 42, 0.14);
+  --border-strong-color: rgba(74, 62, 42, 0.24);
+  --bg-glass-color: rgba(74, 64, 48, 0.1);
+  --gold-color: #8c5a12;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --panel-shadow: 0 8px 24px -12px rgba(56, 46, 28, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --card-shadow: 0 2px 10px -4px rgba(56, 46, 28, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --canvas-glow: radial-gradient(900px 420px at 50% -60px, rgba(168, 113, 20, 0.07), transparent 68%), radial-gradient(700px 360px at 88% 12%, rgba(38, 97, 80, 0.045), transparent 65%);
+  --selection-bg: rgba(140, 90, 18, 0.22);
+  --selection-fg: #2b261f;
+  --char-card-owned-bg: #fcf9f2;
+  --char-card-unowned-bg: rgba(196, 187, 168, 0.32);
+  color-scheme: light;
+
+  /* 暖燕麥紙中性色階（無純白眩光與冷藍灰） */
+  --color-gray-950: #ede8da;
+  --color-gray-900: #f5f1e4;
+  --color-gray-800: #e3dcc9;
+  --color-gray-700: #c9c0aa;
+  --color-gray-600: #9c927d;
+  --color-gray-500: #665e4e;
+  --color-gray-400: #544d3f;
+  --color-gray-300: #3d372c;
+  --color-gray-200: #2b261f;
+
+  /* 淺底高可讀低藍墨水字與柔紙襯底 */
+  --color-cyan-950: #dde8e1;
+  --color-cyan-900: #cfe0d6;
+  --color-cyan-800: #bdd4c6;
+  --color-cyan-600: #266150;
+  --color-cyan-500: #23594a;
+  --color-cyan-400: #205244;
+  --color-cyan-300: #1e4d40;
+  --color-cyan-200: #1b4539;
+  --color-cyan-100: #173b31;
+
+  --color-blue-950: #e4e8d8;
+  --color-blue-900: #d8dec8;
+  --color-blue-800: #c8d1b4;
+  --color-blue-700: #455231;
+  --color-blue-600: #4b5735;
+  --color-blue-500: #445030;
+  --color-blue-400: #3e4a2b;
+  --color-blue-300: #374226;
+  --color-blue-200: #2e381f;
+
+  --color-sky-950: #dfe8e3;
+  --color-sky-400: #2e5c50;
+  --color-sky-300: #274f45;
+  --color-sky-200: #20423a;
+
+  --color-emerald-950: #dde8d9;
+  --color-emerald-900: #cfe0c9;
+  --color-emerald-800: #bdd4b5;
+  --color-emerald-700: #255e3b;
+  --color-emerald-600: #296942;
+  --color-emerald-500: #255e3b;
+  --color-emerald-400: #215736;
+  --color-emerald-300: #1d4d2f;
+  --color-emerald-200: #194229;
+  --color-emerald-100: #143621;
+
+  --color-teal-700: #255c4e;
+  --color-teal-600: #286656;
+  --color-teal-500: #22594b;
+  --color-green-600: #2c6b3a;
+  --color-green-500: #275e33;
+
+  --color-amber-950: #f2e8cf;
+  --color-amber-900: #ebdcb8;
+  --color-amber-800: #e0cc9d;
+  --color-amber-700: #915e12;
+  --color-amber-600: #85530e;
+  --color-amber-500: #7d4e0d;
+  --color-amber-400: #73470a;
+  --color-amber-300: #663f08;
+  --color-amber-200: #573506;
+
+  --color-yellow-900: #efe6c7;
+  --color-yellow-600: #8f6911;
+  --color-yellow-500: #825f0e;
+  --color-yellow-400: #73530b;
+  --color-yellow-300: #634708;
+
+  --color-purple-950: #efe2e7;
+  --color-purple-900: #e6d3db;
+  --color-purple-800: #d9bfca;
+  --color-purple-700: #63344a;
+  --color-purple-600: #6e3b52;
+  --color-purple-500: #66364c;
+  --color-purple-400: #5e3045;
+  --color-purple-300: #542a3d;
+  --color-purple-200: #472233;
+  --color-purple-100: #3b1c2a;
+
+  --color-indigo-950: #ebe4dc;
+  --color-indigo-900: #e0d6cb;
+  --color-indigo-800: #d1c4b5;
+  --color-indigo-500: #5e4b3c;
+  --color-indigo-400: #544335;
+  --color-indigo-300: #4a3a2d;
+  --color-indigo-200: #3d3025;
+
+  --color-fuchsia-950: #f0e1e6;
+  --color-fuchsia-500: #7d364d;
+  --color-fuchsia-400: #702e43;
+  --color-fuchsia-300: #612639;
+  --color-fuchsia-200: #521f2f;
+  --color-pink-500: #8c374b;
+  --color-pink-400: #7d2e41;
+
+  --color-rose-950: #f2dfdf;
+  --color-rose-900: #ead0d0;
+  --color-rose-800: #dfbaba;
+  --color-rose-700: #8f343b;
+  --color-rose-500: #91323a;
+  --color-rose-400: #822b32;
+  --color-rose-300: #73242b;
+  --color-rose-200: #631d23;
+  --color-rose-100: #52161b;
+
+  --color-red-950: #f2dfdf;
+  --color-red-900: #e9d0d0;
+  --color-red-600: #943434;
+  --color-red-500: #8a2e2e;
+  --color-red-400: #7d2727;
+  --color-red-300: #6e2020;
+}
+
+html.theme-paper :is(
+  [class*="bg-[#07090e]"],
+  [class*="bg-[#090a0f]"],
+  [class*="bg-[#090b10]"],
+  [class*="bg-[#0a0a0c]"],
+  [class*="bg-[#0b0d13]"],
+  [class*="bg-[#0b0e15]"],
+  [class*="bg-[#0b0f18]"],
+  [class*="bg-[#0b1322]"],
+  [class*="bg-[#0d0f16]"],
+  [class*="bg-[#0d111a]"],
+  [class*="bg-[#0e121b]"],
+  [class*="bg-[#0e131d]"],
+  [class*="bg-[#0e131f]"]
+) {
+  background-color: #e6e0cf !important;
+}
+
+html.theme-paper :is(
+  [class*="bg-[#101014]"],
+  [class*="bg-[#111218]"],
+  [class*="bg-[#121216]"],
+  [class*="bg-[#121319]"],
+  [class*="bg-[#141926]"],
+  [class*="bg-[#16161c]"],
+  [class*="bg-[#16171d]"],
+  [class*="bg-[#161822]"],
+  [class*="bg-[#18181b]"],
+  [class*="bg-[#181920]"],
+  [class*="bg-[#1a1b22]"],
+  [class*="bg-[#1b1b22]"],
+  [class*="bg-[#1e2028]"],
+  [class*="bg-[#1e293b]"]
+) {
+  background-color: #f4efe2 !important;
+}
+
+html.theme-paper .text-white {
+  color: #2b261f;
+}
+html.theme-paper :is(
+  button[class*="bg-emerald-6"],
+  button[class*="bg-purple-6"],
+  button[class*="bg-blue-6"],
+  button[class*="bg-blue-7"],
+  button[class*="bg-teal-6"],
+  button[class*="bg-red-6"],
+  button[class*="bg-red-5"],
+  button[class*="bg-green-6"],
+  button[class*="bg-cyan-6"],
+  button[class*="bg-cyan-500"][class*="text-black"],
+  button[class*="bg-amber-500"][class*="text-black"],
+  button[class*="from-purple-6"],
+  button[class*="from-emerald-6"],
+  [class*="bg-cyan-600/80"],
+  [class*="bg-purple-600 text-white"],
+  [class*="bg-emerald-600 text-white"]
+) {
+  color: #f8f4e8 !important;
+}
+html.theme-paper button[class*="bg-emerald-6"] :is(span, strong),
+html.theme-paper button[class*="bg-purple-6"] :is(span, strong),
+html.theme-paper button[class*="bg-blue-6"] :is(span, strong),
+html.theme-paper button[class*="bg-teal-6"] :is(span, strong),
+html.theme-paper button[class*="from-purple-6"] :is(span, strong),
+html.theme-paper button[class*="from-emerald-6"] :is(span, strong) {
+  color: #f8f4e8 !important;
+}
+
+html.theme-paper :not(.fixed)[class*="bg-black/"] {
+  background-color: rgba(74, 64, 48, 0.08) !important;
+}
+html.theme-paper .fixed[class*="bg-black/"] {
+  background-color: rgba(36, 32, 24, 0.55) !important;
+}
+
+html.theme-paper [class*="text-[#18181b]"] {
+  color: #2b261f !important;
+}
+html.theme-paper select {
+  background-color: #f5f1e4;
+  color: #2b261f;
+}
+
+html.theme-paper option {
+  background-color: #f5f1e4;
+  color: #2b261f;
+}
+
+html.theme-paper svg path[stroke="#fbbf24"] {
+  stroke: #a8600e !important;
+}
+html.theme-paper svg path[stroke="#10b981"] {
+  stroke: #246b42 !important;
+}
+html.theme-paper [class*="bg-white/60"],
+html.theme-paper [class*="bg-white/45"] {
+  background-color: rgba(43, 38, 31, 0.55) !important;
+}
+html.theme-paper [class*="shadow-[0_0_"] {
+  box-shadow: 0 2px 8px rgba(64, 54, 38, 0.14) !important;
+}

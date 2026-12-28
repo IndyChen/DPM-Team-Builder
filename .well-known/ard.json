@@ -1,0 +1,20 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Wuthering Waves Matrix Team Builder (DPM-Team-Builder)"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:indychen.github.io:dpm-team-builder:llms-overview",
+      "displayName": "Wuthering Waves Matrix Team Builder Documentation",
+      "type": "text/markdown",
+      "url": "https://indychen.github.io/DPM-Team-Builder/llms.txt",
+      "description": "Overview, links, and capability guide for the Wuthering Waves (client v4.0.12) Matrix Team Builder, rotation editor, Buff timeline, and theoretical DPS estimation tool.",
+      "representativeQueries": [
+        "How to plan Wuthering Waves Matrix teams with DPM-Team-Builder?",
+        "What features does the Wuthering Waves Matrix Team Builder support?",
+        "Where is the GitHub repository for DPM-Team-Builder?"
+      ]
+    }
+  ]
+}

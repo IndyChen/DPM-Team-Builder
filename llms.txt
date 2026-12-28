@@ -1,0 +1,23 @@
+# 鳴潮矩陣編隊工具 (Wuthering Waves Matrix Team Builder)
+
+> Pure client-side Vue 3 + Vite static web application (v4.9.5, Wuthering Waves client DB v4.0.12) for Endgame Matrix S3-1 (4.0) team planning, rotation editing, Buff timeline auditing, and discrete binomial crit-quantile estimation. Supports Traditional Chinese (`zh-TW`), Simplified Chinese (`zh-CN`), Japanese (`ja`), and English (`en`). All simulation outputs are theoretical planning estimates; actual in-game scores vary by execution, enemy actions, and combat conditions.
+
+## Links
+
+- [Live Web App](https://indychen.github.io/DPM-Team-Builder/)
+- [GitHub Repository](https://github.com/IndyChen/DPM-Team-Builder)
+- [Issues & Feedback](https://github.com/IndyChen/DPM-Team-Builder/issues)
+- [ARD Discovery Manifest](https://indychen.github.io/DPM-Team-Builder/.well-known/ard.json)
+
+## Core Capabilities
+
+- **Step 1 — Resonator Roster & Dual-Slot Loadouts**: Manage owned Resonators, configure duplicate stamina limits, tune weapon/Echo/Resonance Chain builds in dual slots, or create custom Resonators.
+- **Step 1 — Rotation Builder & Library**: Import share codes or plain text rotations, edit keybind-calibrated openers and main loops against Lv.10 skill multipliers, detect fixed-crit nodes, and adjust Outro / Liberation / Shield trigger windows.
+- **Step 2 — Matrix Environment & Lineup Estimator**: Configure Matrix season presets (`S3-1 / 4.0`, including Compute Support `+45%`), boss HP (R1–R10), attribute RES, and wave transition timings, then compute reference multi-team sequences with guaranteed / median / limit score bands (theoretical estimates only; because the embedded rotation library is limited, default Compute Support burn choices reflect rotation coverage bias rather than actual character strength, and S3-1 Compute Support / new mechanics are not yet fully verified in-game).
+- **Step 2 — Battle Visualizer & Buff Timeline**: Inspect cross-wave transition stitch, switch-target losses, per-hit damage shares, active teammate Buff durations, negative status stack decay, and reverse-infer real-combat DPS from measured scores.
+- **Local Backup & Persistence**: All user data (roster, loadouts, custom rotations, saved lineups, stamina, and calibrated HP) is persisted locally in browser storage with import/export backup tools.
+
+## Technical Architecture
+
+- **Frontend Stack**: Vue 3 (`<script setup>`), Vite 8 + Rolldown manual chunk splitting, Tailwind CSS v4 with two low-blue-light themes (`theme-eyecare` warm charcoal and `theme-paper` warm paper).
+- **Performance & Localization**: Default `zh-TW` boots without external dictionary downloads; `zh-CN`, `ja`, and `en` UI dictionaries, dynamic phrases, and unpacked client data load on demand via dynamic ES module imports, while combat multiplier databases and rotation libraries load lazily outside the initial critical path.

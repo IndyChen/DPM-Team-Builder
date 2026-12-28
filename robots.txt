@@ -1,4 +1,2 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://indychen.github.io/DPM-Team-Builder/sitemap.xml

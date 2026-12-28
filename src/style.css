@@ -1,0 +1,298 @@
+@import "tailwindcss";
+@import "./themes.css";
+
+@theme inline {
+  --color-main: var(--bg-main-color);
+  --color-panel: var(--bg-panel-color);
+  --color-elevated: var(--bg-elevated-color);
+  --color-inset: var(--bg-inset-color);
+  --color-content: var(--text-content);
+  --color-glass: var(--border-glass-color);
+  --color-glass-strong: var(--border-strong-color);
+  --color-gold: var(--gold-color);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+    scrollbar-gutter: stable;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-color: var(--bg-main-color);
+    background-image: var(--canvas-glow);
+    background-repeat: no-repeat;
+    background-attachment: scroll;
+    caret-color: var(--gold-color);
+  }
+
+  ::selection {
+    background-color: var(--selection-bg, rgba(245, 185, 56, 0.28));
+    color: var(--selection-fg, inherit);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  button,
+  select,
+  input,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  summary:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--gold-color, #f5b938);
+    outline-offset: 2px;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-sheet-enter {
+    animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.app-tab-view {
+  animation: appViewEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes appViewEnter {
+  from { opacity: 0.92; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sheetSlideUp {
+  from { opacity: 0.7; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@utility surface-panel {
+  background-color: var(--bg-panel-color);
+  border: 1px solid var(--border-glass-color);
+  box-shadow: var(--panel-shadow);
+}
+
+@utility surface-card {
+  background-color: var(--bg-elevated-color);
+  border: 1px solid var(--border-glass-color);
+  box-shadow: var(--card-shadow);
+}
+
+@utility surface-card-interactive {
+  background-color: var(--bg-elevated-color);
+  border: 1px solid var(--border-glass-color);
+  box-shadow: var(--card-shadow);
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  &:hover {
+    background-color: var(--bg-elevated-hover);
+    border-color: var(--border-strong-color);
+  }
+}
+
+@utility surface-inset {
+  background-color: var(--bg-inset-color);
+  border: 1px solid var(--border-glass-color);
+}
+
+@utility cta-sheen {
+  box-shadow: 0 8px 20px -8px rgba(124, 56, 153, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.tactical-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--border-glass-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-glass-color) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, rgba(0, 0, 0, 0.65) 0%, transparent 80%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, rgba(0, 0, 0, 0.65) 0%, transparent 80%);
+}
+
+.char-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
+}
+
+.rot-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 128px;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.6);
+}
+
+.workspace-header-in {
+  animation: workspaceHeaderIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.workspace-main-in {
+  animation: workspaceMainIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.workspace-nav-in {
+  animation: workspaceNavIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.matrix-warp-overlay {
+  animation: matrixWarpOverlay 0.54s ease-out forwards;
+}
+
+.matrix-warp-emblem {
+  animation: matrixWarpEmblem 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.matrix-warp-ring {
+  animation: matrixWarpRing 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes workspaceHeaderIn {
+  from {
+    opacity: 0.01;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes workspaceMainIn {
+  from {
+    opacity: 0.01;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes workspaceNavIn {
+  from {
+    opacity: 0.01;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes matrixWarpOverlay {
+  0% {
+    opacity: 0;
+  }
+  24%,
+  64% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes matrixWarpEmblem {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) rotate(-18deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.12) rotate(6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.52) rotate(24deg);
+  }
+}
+
+@keyframes matrixWarpRing {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.42);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto !important;
+  }
+
+  .app-tab-view,
+  .mobile-sheet-enter,
+  .animate-fade-in,
+  .animate-fade-in-up,
+  .animate-pulse,
+  .animate-bounce,
+  .workspace-header-in,
+  .workspace-main-in,
+  .workspace-nav-in,
+  .matrix-warp-overlay,
+  .matrix-warp-emblem,
+  .matrix-warp-ring {
+    animation: none !important;
+  }
+}
