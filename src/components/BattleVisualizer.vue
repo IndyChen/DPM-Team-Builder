@@ -187,7 +187,7 @@ const visibleScoreThresholds = computed(() => {
     });
     let lastLabelY = null;
     for (let i = lines.length - 1; i >= 0; i--) {
-        if (lastLabelY !== null && Math.abs(lines[i].yPct - lastLabelY) < 6.0) {
+        if (lines[i].yPct > 91 || (lastLabelY !== null && Math.abs(lines[i].yPct - lastLabelY) < 8.0)) {
             lines[i].showLabel = false;
         } else {
             lastLabelY = lines[i].yPct;
@@ -195,6 +195,19 @@ const visibleScoreThresholds = computed(() => {
     }
     return lines;
 });
+
+const getXAxisLabelClass = (x) => {
+    if (x <= 1) return 'left-1';
+    if (x >= 99) return 'right-1';
+    return '-translate-x-1/2';
+};
+
+const getXAxisLabelStyle = (x) => {
+    if (x <= 1 || x >= 99) return {};
+    return { left: `${x}%` };
+};
+
+const isXAxisLabelVisible = (x) => !(x > 93 && x < 99);
 
 const getTeamColor = (name) => {
     if (!name || name === '等待' || name === 'Wait') return '#4b5563';
@@ -409,7 +422,7 @@ onUnmounted(() => {
        <div tabindex="0"
             role="region"
             :aria-label="t('實戰全波次推演曲線')"
-            class="relative w-full h-56 sm:h-80 bg-[#0a0a0c] rounded-xl md:rounded-lg border border-gray-700 overflow-hidden cursor-crosshair flex flex-col mt-1 touch-pan-y select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            class="relative w-full h-60 sm:h-84 bg-[#0a0a0c] rounded-xl md:rounded-lg border border-gray-700 overflow-hidden cursor-crosshair flex flex-col mt-1 touch-pan-y select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             @mousemove="handleMouseMove"
             @pointerdown="handleMouseMove"
             @touchstart.passive="handleTouchScrub"
@@ -419,51 +432,65 @@ onUnmounted(() => {
             @keydown.escape="hoverData.show = false"
             @mouseleave="hoverData.show = false">
            
-           <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px); background-size: 20px 20px;"></div>
+           <!-- 獨立繪圖區（與底部 X 軸標籤帶分離，避免重疊與裁切） -->
+           <div class="absolute inset-x-0 top-0 bottom-5">
+               <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px); background-size: 20px 20px;"></div>
 
-           <div class="absolute inset-0 pointer-events-none z-0">
-               <div v-for="tick in xAxisTicks" :key="'gridX'+tick.time"
-                    class="absolute top-0 bottom-0 border-l border-gray-700/50 flex flex-col justify-end"
-                    :style="{ left: tick.x + '%' }">
-                   <span class="text-[9px] text-gray-400 ml-1 mb-0.5 font-mono bg-[#0a0a0c]/70 px-0.5 rounded leading-none">{{ tick.label }}s</span>
+               <div class="absolute inset-0 pointer-events-none z-0">
+                   <div v-for="tick in xAxisTicks" :key="'gridX'+tick.time"
+                        class="absolute top-0 bottom-0 border-l border-gray-700/50"
+                        :style="{ left: tick.x + '%' }"></div>
                </div>
+
+               <div class="absolute inset-0 pointer-events-none z-20" style="height: 100%;">
+                   <div v-for="tick in yAxisTicks" :key="'gridY'+tick.y"
+                        class="absolute w-full border-t border-gray-700/30 flex justify-end"
+                        :style="{ top: tick.y + '%' }">
+                       <span class="text-[9px] leading-none text-gray-400 font-mono bg-[#0a0a0c]/85 px-1 py-0.5 mr-1 rounded"
+                             :class="tick.y === 0 ? 'mt-[2px]' : (tick.y === 100 ? '-translate-y-full -mt-[2px]' : '-translate-y-1/2')">
+                           {{ tick.label }}
+                       </span>
+                   </div>
+               </div>
+
+               <div class="absolute inset-0 pointer-events-none z-[15]" style="height: 100%;">
+                   <div v-for="(marker, i) in visibleScoreThresholds" :key="'scoreH'+i"
+                        class="absolute w-full border-dashed flex justify-start items-start"
+                        :class="marker.showLabel ? 'border-t-2 border-rose-500/50' : 'border-t border-rose-500/25'"
+                        :style="{ top: marker.yPct + '%' }">
+                       <span v-if="marker.showLabel"
+                             class="text-[10px] leading-tight text-rose-300 font-bold bg-[#0a0a0c]/90 px-1.5 py-0.5 rounded-br-lg border-b border-r border-rose-500/50 shadow-sm flex gap-1.5 -translate-y-1/2">
+                           <span>{{ marker.score.toLocaleString() }} {{ t('獎勵線') }}</span>
+                           <span v-if="zoomState.active" class="text-rose-400/80 font-mono text-[9px]">(+{{ marker.relativeScore.toLocaleString() }})</span>
+                       </span>
+                   </div>
+               </div>
+               
+               <svg preserveAspectRatio="none" viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pb-0 pt-0 z-10">
+                   <defs>
+                       <linearGradient id="gradMax" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0.0"/></linearGradient>
+                       <linearGradient id="gradMin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.45"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/></linearGradient>
+                   </defs>
+                   <path :d="areaMax" fill="url(#gradMax)" />
+                   <path :d="lineMax" fill="none" stroke="#fbbf24" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="3,3" />
+                   <path :d="areaMin" fill="url(#gradMin)" />
+                   <path :d="lineMin" fill="none" stroke="#10b981" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+               </svg>
+
+               <div v-if="hoverData.show" class="absolute top-0 bottom-0 border-l border-purple-500/80 border-dashed pointer-events-none z-20" :style="{ left: hoverData.x + '%' }"></div>
            </div>
 
-           <div class="absolute inset-0 pointer-events-none z-0" style="height: 100%;">
-               <div v-for="tick in yAxisTicks" :key="'gridY'+tick.label"
-                    class="absolute w-full border-t border-gray-700/30 flex justify-end"
-                    :style="{ top: tick.y + '%' }">
-                   <span class="text-[9px] text-gray-500 font-mono bg-[#0a0a0c]/80 px-1 mr-1 z-10"
-                         :style="{ marginTop: tick.y === 100 ? '-12px' : '-6px' }">
-                       {{ tick.label }}
+           <!-- 底部獨立 X 軸標籤帶 -->
+           <div class="absolute inset-x-0 bottom-0 h-5 border-t border-gray-800/80 bg-[#0a0a0c]/95 pointer-events-none z-20">
+               <template v-for="tick in xAxisTicks" :key="'lblX'+tick.time">
+                   <span v-if="isXAxisLabelVisible(tick.x)"
+                         class="absolute top-1/2 -translate-y-1/2 text-[9px] text-gray-400 font-mono leading-none whitespace-nowrap"
+                         :class="getXAxisLabelClass(tick.x)"
+                         :style="getXAxisLabelStyle(tick.x)">
+                       {{ tick.label }}s
                    </span>
-               </div>
+               </template>
            </div>
-
-           <div class="absolute inset-0 pointer-events-none z-0" style="height: 100%;">
-               <div v-for="(marker, i) in visibleScoreThresholds" :key="'scoreH'+i"
-                    class="absolute w-full border-t-2 border-dashed border-rose-500/50 flex justify-start items-start"
-                    :style="{ top: marker.yPct + '%' }">
-                   <span v-if="marker.showLabel"
-                         class="text-[10px] leading-tight text-rose-300 font-bold bg-[#0a0a0c]/90 px-1.5 py-0.5 rounded-br-lg border-b border-r border-rose-500/50 shadow-sm z-10 flex gap-1.5">
-                       <span>{{ marker.score.toLocaleString() }} {{ t('獎勵線') }}</span>
-                       <span v-if="zoomState.active" class="text-rose-400/80 font-mono text-[9px]">(+{{ marker.relativeScore.toLocaleString() }})</span>
-                   </span>
-               </div>
-           </div>
-           
-           <svg preserveAspectRatio="none" viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pb-0 pt-0 z-10">
-               <defs>
-                   <linearGradient id="gradMax" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0.0"/></linearGradient>
-                   <linearGradient id="gradMin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.45"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/></linearGradient>
-               </defs>
-               <path :d="areaMax" fill="url(#gradMax)" />
-               <path :d="lineMax" fill="none" stroke="#fbbf24" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="3,3" />
-               <path :d="areaMin" fill="url(#gradMin)" />
-               <path :d="lineMin" fill="none" stroke="#10b981" stroke-width="2.5" vector-effect="non-scaling-stroke" />
-           </svg>
-
-           <div v-if="hoverData.show" class="absolute top-0 bottom-0 border-l border-purple-500/80 border-dashed pointer-events-none z-20" :style="{ left: hoverData.x + '%' }"></div>
 
            <!-- 桌機浮動資訊面板 -->
            <div v-show="hoverData.show"
@@ -539,20 +566,20 @@ onUnmounted(() => {
            <span class="text-yellow-500">💡</span> {{ t('點擊下方隊伍區塊可放大檢視該隊實戰區間 (動態 Y 軸比例)：') }}
        </div>
 
-       <div class="w-full h-14 bg-gray-950 rounded-xl md:rounded-lg border border-gray-700 flex overflow-x-auto no-scrollbar md:custom-scrollbar shadow-inner p-1 gap-1 mt-1">
+       <div class="w-full bg-gray-950 rounded-xl md:rounded-lg border border-gray-700 flex items-stretch overflow-x-auto custom-scrollbar shadow-inner p-1.5 gap-1.5 mt-1">
            <button v-for="(seg, i) in teamSegments" :key="'nav'+i"
                 type="button"
                 @click="handleZoom(seg)"
-                class="h-full min-w-[88px] md:min-w-0 shrink-0 md:shrink rounded-xl md:rounded-md flex flex-col items-center justify-center relative group transition-[transform,opacity,box-shadow,filter] duration-200 active:scale-95 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                class="h-12 sm:h-[52px] min-w-[88px] shrink-0 overflow-hidden px-1.5 rounded-xl md:rounded-md flex flex-col items-center justify-center relative group transition-[transform,opacity,box-shadow,filter] duration-200 active:scale-95 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                 :class="[
                     (seg.team !== '等待' && seg.team !== 'Wait') ? 'cursor-pointer hover:brightness-125' : '',
                     zoomState.active && (zoomState.teamIndex !== null ? zoomState.teamIndex === seg.teamIndex : zoomState.team === seg.team) ? 'ring-2 ring-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)] z-10' : '',
                     zoomState.active && (zoomState.teamIndex !== null ? zoomState.teamIndex !== seg.teamIndex : zoomState.team !== seg.team) ? 'opacity-40 grayscale-[50%]' : 'opacity-100'
                 ]"
-                :style="{ width: seg.widthPct + '%', backgroundColor: seg.color + '30' }">
+                :style="{ flex: `${Math.max(seg.widthPct, 1)} 0 88px`, backgroundColor: seg.color + '30' }">
                <div class="absolute top-0 left-0 w-full h-1" :style="{ backgroundColor: seg.color }"></div>
-               <span class="text-sm font-bold text-white truncate px-1 mt-1">{{ t(seg.team) }}</span>
-               <span class="text-[10px] text-gray-400 flex items-center gap-1 font-mono">⏱️ {{ seg.duration.toFixed(1) }}s</span>
+               <span class="w-full text-xs sm:text-[13px] font-bold text-white truncate mt-1 leading-tight">{{ t(seg.team) }}</span>
+               <span class="text-[10px] text-gray-400 inline-flex items-center justify-center gap-0.5 font-mono whitespace-nowrap leading-none mt-0.5">⏱️ {{ seg.duration.toFixed(1) }}s</span>
            </button>
        </div>
    </div>
